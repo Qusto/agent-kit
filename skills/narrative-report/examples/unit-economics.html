@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LensQA — cost, customers, and funnel</title>
+<style>
+  :root{
+    --paper:#F0EEE6; --paper-2:#F7F5EF; --card:#FBFAF6; --ink:#1F1E1C; --ink-2:#4A473F;
+    --faint:#8A867A; --line:#E0DCD0; --line-2:#D3CDBF;
+    --clay:#C15F3C; --clay-soft:#F1E2D8; --clay-ink:#9C4A2C;
+    --green:#3F7A55; --green-soft:#E1EDE2; --amber:#9A6B1E; --amber-soft:#F3E8CE;
+    --red:#B04430; --red-soft:#F3DDD5;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.62;
+    -webkit-font-smoothing:antialiased;padding:0 0 80px;font-size:16px;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 clamp(18px,5vw,40px);}
+  .measure{max-width:66ch;}
+  /* header */
+  header.top{padding:clamp(40px,7vw,78px) 0 34px;border-bottom:1px solid var(--line-2);margin-bottom:44px;}
+  .eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);margin:0 0 20px;}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(34px,6vw,60px);line-height:1.03;
+    letter-spacing:-.015em;margin:0 0 22px;max-width:16ch;}
+  .lede{font-size:clamp(17px,2.2vw,20px);color:var(--ink-2);max-width:58ch;margin:0 0 28px;line-height:1.5;}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;}
+  .tag{display:inline-flex;align-items:baseline;gap:7px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink-2);}
+  .tag b{color:var(--ink);font-weight:600;}
+  /* big numbers strip */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;margin:0 0 8px;}
+  @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:var(--card);padding:22px 20px;}
+  .stat .n{font-family:var(--serif);font-size:clamp(26px,4vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1;}
+  .stat .n small{font-size:15px;color:var(--faint);font-family:var(--sans);font-weight:500;letter-spacing:0;}
+  .stat .l{font-size:13px;color:var(--ink-2);margin-top:9px;line-height:1.35;}
+  .stat .clay{color:var(--clay);}
+  /* sections */
+  section{margin:52px 0 0;}
+  .kicker{font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);
+    margin:0 0 12px;display:flex;align-items:center;gap:10px;}
+  .kicker::before{content:"";width:22px;height:2px;background:var(--clay);border-radius:2px;}
+  h2{font-family:var(--serif);font-weight:600;font-size:clamp(24px,3.4vw,33px);letter-spacing:-.01em;
+    line-height:1.12;margin:0 0 16px;}
+  h3{font-family:var(--serif);font-weight:600;font-size:20px;margin:30px 0 10px;letter-spacing:-.005em;}
+  p{margin:0 0 15px;}
+  p.measure,ul.measure,section>.measure{max-width:66ch;}
+  a{color:var(--clay-ink);}
+  strong{font-weight:600;}
+  .muted{color:var(--ink-2);}
+  /* tables */
+  .tbl{width:100%;border-collapse:collapse;margin:16px 0 8px;font-size:14.5px;overflow-x:auto;display:block;}
+  .tbl table{width:100%;border-collapse:collapse;}
+  table.data{width:100%;border-collapse:collapse;margin:18px 0;font-size:14.5px;}
+  table.data th,table.data td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;}
+  table.data thead th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);
+    font-weight:700;border-bottom:1.5px solid var(--line-2);}
+  table.data tbody tr:last-child td{border-bottom:none;}
+  table.data tbody{}
+  .num{font-family:var(--mono);font-size:13.5px;white-space:nowrap;}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;}
+  .scroll table.data{margin:0;}
+  .scroll table.data th,.scroll table.data td{padding:12px 16px;}
+  .scroll table.data thead th{background:var(--paper-2);}
+  /* callout */
+  .call{border:1px solid var(--line-2);border-left:3px solid var(--clay);background:var(--card);
+    border-radius:12px;padding:18px 22px;margin:22px 0;}
+  .call.warn{border-left-color:var(--amber);}
+  .call .ct{font-weight:700;font-size:14px;letter-spacing:.02em;margin:0 0 6px;color:var(--clay-ink);}
+  .call.warn .ct{color:var(--amber);}
+  .call p{margin:0;color:var(--ink-2);font-size:15px;}
+  /* persona cards */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0;}
+  @media(max-width:720px){.cards{grid-template-columns:1fr;}}
+  .pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 22px 20px;}
+  .pc .rank{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--clay);margin:0 0 10px;}
+  .pc .rank .dot{width:22px;height:22px;border-radius:7px;background:var(--clay-soft);color:var(--clay-ink);
+    display:grid;place-items:center;font-family:var(--serif);font-size:14px;}
+  .pc h4{font-family:var(--serif);font-size:19px;font-weight:600;margin:0 0 6px;}
+  .pc .who{font-size:13.5px;color:var(--faint);margin:0 0 12px;}
+  .pc dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;}
+  .pc dt{color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding-top:2px;}
+  .pc dd{margin:0;color:var(--ink-2);}
+  .pc .plan{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;}
+  .pc .plan b{color:var(--clay-ink);}
+  /* funnel */
+  .funnel{margin:22px 0;display:flex;flex-direction:column;gap:2px;}
+  .fstep{display:grid;grid-template-columns:150px 1fr 130px;gap:18px;align-items:center;
+    background:var(--card);border:1px solid var(--line);padding:16px 20px;}
+  .fstep:first-child{border-radius:14px 14px 0 0;}
+  .fstep:last-child{border-radius:0 0 14px 14px;}
+  @media(max-width:720px){.fstep{grid-template-columns:1fr;gap:6px;}}
+  .fstep .stage{font-family:var(--serif);font-size:17px;font-weight:600;}
+  .fstep .mech{font-size:14px;color:var(--ink-2);}
+  .fstep .goal{font-family:var(--mono);font-size:12.5px;color:var(--clay-ink);text-align:right;}
+  @media(max-width:720px){.fstep .goal{text-align:left;}}
+  .fstep .stage small{display:block;font-family:var(--sans);font-size:11.5px;color:var(--faint);
+    text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-top:3px;}
+  /* timeline */
+  .tl{border-left:2px solid var(--line-2);margin:22px 0 22px 6px;padding-left:0;}
+  .tl .row{position:relative;padding:0 0 22px 26px;}
+  .tl .row::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;
+    background:var(--clay);border:2px solid var(--paper);}
+  .tl .wk{font-family:var(--mono);font-size:12px;color:var(--clay);font-weight:700;letter-spacing:.03em;}
+  .tl h4{font-family:var(--serif);font-size:18px;font-weight:600;margin:2px 0 4px;}
+  .tl p{margin:0;font-size:14px;color:var(--ink-2);}
+  .tl .metric{font-size:13px;color:var(--faint);margin-top:4px;}
+  .tl .metric b{color:var(--green);font-weight:600;}
+  /* action list */
+  ol.actions{counter-reset:a;list-style:none;padding:0;margin:20px 0;}
+  ol.actions li{position:relative;padding:14px 0 14px 48px;border-top:1px solid var(--line);}
+  ol.actions li:last-child{border-bottom:1px solid var(--line);}
+  ol.actions li::before{counter-increment:a;content:counter(a);position:absolute;left:0;top:12px;
+    width:30px;height:30px;border-radius:9px;background:var(--clay);color:#fff;font-family:var(--serif);
+    font-size:15px;display:grid;place-items:center;}
+  ol.actions b{font-weight:600;}
+  /* pills */
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:6px;
+    vertical-align:middle;}
+  .pill.g{background:var(--green-soft);color:var(--green);}
+  .pill.a{background:var(--amber-soft);color:var(--amber);}
+  .pill.r{background:var(--red-soft);color:var(--red);}
+  .pill.c{background:var(--clay-soft);color:var(--clay-ink);}
+  footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line-2);font-size:13px;color:var(--faint);}
+  hr.soft{border:none;border-top:1px solid var(--line);margin:40px 0;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:26px;}
+  @media(max-width:720px){.two{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <p class="eyebrow">LensQA · product review</p>
+    <h1>Unit economics, customers, and funnel</h1>
+    <p class="lede">What a scan costs, who pays and how many of them there are, how we move them from a free scan to a subscription — and why the review lands on "keep it cheap and open the engine."</p>
+    <div class="meta">
+      <span class="tag">📅 <b>a fictional example</b></span>
+      <span class="tag">Reviewed by <b>product team</b></span>
+      <span class="tag">Domain <b>lensqa.dev</b></span>
+      <span class="tag">Conversions — <b>hypotheses</b></span>
+    </div>
+  </header>
+
+  <!-- STAT STRIP -->
+  <div class="stats">
+    <div class="stat"><div class="n clay">$0.01–0.02</div><div class="l">deterministic run (6 checks, no vision model) — nearly free</div></div>
+    <div class="stat"><div class="n">≈$0.003</div><div class="l">one vision-model call (screenshot → analysis)</div></div>
+    <div class="stat"><div class="n">~1–3<small> %</small></div><div class="l">Free → Paid conversion at break-even (≈1% on the cheap model)</div></div>
+    <div class="stat"><div class="n">$40–80</div><div class="l">ceiling for cost of acquiring a paying customer (CAC)</div></div>
+  </div>
+  <p class="muted" style="font-size:13.5px;margin-top:10px">One-line takeaway: the engine itself is cheap — nearly all variable cost sits in the vision model. Money is lost not on runs but on an unprotected public scan and a large pool of free users. So the first move is protecting the wallet, not marketing.</p>
+
+  <!-- 0. DECISION -->
+  <section>
+    <p class="kicker">Decision</p>
+    <h2>Course: keep it cheap, keep the engine open</h2>
+    <p class="measure">The review lands on a third path — not "go all in," not "shut it down," but low-risk with every door still open. The product is already ~90% built; the open question is distribution, not code. So we hold cost near zero and open the engine itself as a channel.</p>
+    <div class="two">
+      <div>
+        <h3>Will it make money — honestly</h3>
+        <div class="scroll"><table class="data">
+          <thead><tr><th>Scenario</th><th>MRR at month 12</th><th>Year total</th></tr></thead>
+          <tbody>
+            <tr><td>Pessimistic</td><td class="num">~$100</td><td class="num"><span class="pill r">−$250</span></td></tr>
+            <tr><td>Base case</td><td class="num">~$1,050</td><td class="num"><span class="pill a">+$3,200</span></td></tr>
+            <tr><td>Optimistic</td><td class="num">~$5,000</td><td class="num"><span class="pill g">+$17,500</span></td></tr>
+          </tbody>
+        </table></div>
+        <p class="muted" style="font-size:14px">As a source of income in year one — <strong>no</strong>: the base case covers server costs, not anyone's time. The point of year one is to prove a Free→Paid conversion of ~1–3%. If it holds, year two scales on distribution at 60–90% margin. If it doesn't, we shut down without much lost.</p>
+      </div>
+      <div>
+        <h3>Three pillars of the decision</h3>
+        <div class="funnel">
+          <div class="fstep" style="grid-template-columns:1fr"><div><span class="stage" style="font-size:16px">1 · BYOK-first</span><div class="mech">The customer brings their own vision-model key → our marginal cost ≈ 0. Already shipped.</div></div></div>
+          <div class="fstep" style="grid-template-columns:1fr"><div><span class="stage" style="font-size:16px">2 · Cheap vision model</span><div class="mech">The free/public scan runs on the cheapest capable vision tier, 3–6× less expensive than the flagship model.</div></div></div>
+          <div class="fstep" style="grid-template-columns:1fr"><div><span class="stage" style="font-size:16px">3 · Open core</span><div class="mech">The engine is open source (MIT) as a distribution channel; the SaaS layer, org features, and billing stay closed.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="call"><p class="ct">What this changes in the numbers</p><p>The cheap-tier model plus BYOK cut vision cost by roughly <b>85%</b>: the break-even conversion for the free tier drops from 2.5–3% to <b>~1%</b> (a typical freemium conversion rate for developer tools), and BYOK zeroes out our cost for paying users entirely. A discount vision-model reseller was considered and rejected — grey-market accounts and a risk of leaking user screenshots.</p></div>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 1. COST -->
+  <section>
+    <p class="kicker">Part 1 · Cost</p>
+    <h2>What a run actually costs</h2>
+    <p class="measure">A run drives a headless browser through the page, runs 6 deterministic checks (accessibility, speed, links, network, mobile layout, interaction), and calls the vision model only to explain findings from screenshots. The deterministic part costs almost nothing. The real cost is the vision model.</p>
+
+    <div class="call warn">
+      <p class="ct">A pricing correction</p>
+      <p>Vision-model pricing runs roughly <b>$0.30 / $2.50</b> per million tokens (input/output) on the mid tier — several times higher than the entry-level tier assumed in early estimates. Everything below uses the corrected price. The cheap tier, at roughly <b>$0.10 / $0.40</b>, is 3–6× less expensive and worth validating on real screenshot analysis.</p>
+    </div>
+
+    <h3>Three cost lines</h3>
+    <div class="scroll">
+    <table class="data">
+      <thead><tr><th>Line item</th><th>What it is</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td><b>Vision model</b> <span class="pill c">variable</span></td><td>Analyzing one screenshot: image + prompt in, structured findings out. The main — nearly the only — variable cost</td><td class="num">$0.003<br><span class="muted">per call</span></td></tr>
+        <tr><td><b>Compute</b></td><td>Headless browser per run: 300–500 MB memory, 2–4 minutes. A small 4vCPU/8GB VM handles 45–90 runs/hour at 3 concurrent slots</td><td class="num">$0.005–0.02<br><span class="muted">per run</span></td></tr>
+        <tr><td><b>Storage + domain</b></td><td>10–20 screenshots at 200–400 KB per run; a small disk; a domain; TLS via a free certificate authority</td><td class="num">≈ $0<br><span class="muted">up to tens of thousands of runs</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3>What one run costs today</h3>
+    <div class="scroll">
+    <table class="data">
+      <thead><tr><th>Run type</th><th>Vision calls</th><th>Vision cost</th><th>Total per run</th></tr></thead>
+      <tbody>
+        <tr><td>Deterministic (6 checks, no vision)</td><td class="num">0</td><td class="num">$0</td><td class="num"><b>$0.01–0.02</b></td></tr>
+        <tr><td>Free — vision at the cap (mid tier)</td><td class="num">10</td><td class="num">$0.015–0.03</td><td class="num"><b>$0.02–0.05</b></td></tr>
+        <tr><td><b>Free — on the cheap tier</b> <span class="pill c">chosen</span></td><td class="num">10</td><td class="num">$0.003–0.006</td><td class="num"><b>$0.005–0.01</b></td></tr>
+        <tr><td>Solo (paid) — vision at the cap</td><td class="num">60</td><td class="num">$0.09–0.18</td><td class="num"><b>$0.10–0.20</b></td></tr>
+        <tr><td>Team — vision at the cap</td><td class="num">200</td><td class="num">$0.30–0.60</td><td class="num"><b>$0.32–0.65</b></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="call">
+      <p class="ct">A gap in the plan design</p>
+      <p>Solo "at the cap" (500 runs × 60 vision calls = 30,000 vision calls) costs us <b>$45–90/month</b> — more than the $19 subscription itself. Team, with unlimited runs, is an open-ended bill. A per-run cap doesn't bound the monthly spend. The fix is a monthly <b>vision-call pool</b>: 300 for Free, 5,000 for Solo, 20,000 for Team. Usage tracking already exists in the billing table.</p>
+    </div>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 2. WHO PAYS -->
+  <section>
+    <p class="kicker">Part 2 · Customers</p>
+    <h2>Who's the user and who's the buyer</h2>
+    <p class="measure">The product sells one thing: "the AI changed the code — here's what broke, in screenshots, with no test written by hand." The buyer is whoever personally loses time or reputation when the interface breaks. In every priority segment, user and buyer are <strong>the same person</strong>, so the sales cycle is short: see the report, add a card.</p>
+
+    <div class="cards">
+      <div class="pc">
+        <span class="rank"><span class="dot">1</span> Priority 1 — the wedge</span>
+        <h4>AI-assisted development (vibe coding)</h4>
+        <p class="who">A solo founder building with an AI coding agent. The agent writes the code; a human rarely opens a browser to check it.</p>
+        <dl>
+          <dt>Pain</dt><dd>The agent says "done," but the price tag overlaps the buy button. Found on production, or from a complaint.</dd>
+          <dt>Trigger</dt><dd>The first defect caught by someone else's scan of their site.</dd>
+          <dt>Where</dt><dd>AI coding tool communities, build-in-public threads, developer forums.</dd>
+        </dl>
+        <p class="plan">Pays for it themselves · plan <b>Free → Solo $19</b></p>
+      </div>
+      <div class="pc">
+        <span class="rank"><span class="dot">2</span> Priority 2</span>
+        <h4>Freelancer / small studio</h4>
+        <p class="who">A freelancer or a 1–3 person studio shipping sites for clients. AI sped up the build; manual QA didn't keep up.</p>
+        <dl>
+          <dt>Pain</dt><dd>The client finds a broken layout before the developer does — a hit to reputation, unpaid rework.</dd>
+          <dt>Trigger</dt><dd>Delivery deadline looming; a client message saying "everything's shifted."</dd>
+          <dt>Where</dt><dd>Freelance and web-dev communities, studio group chats.</dd>
+        </dl>
+        <p class="plan">Pays for it themselves · plan <b>Solo · studio → Team</b></p>
+      </div>
+      <div class="pc">
+        <span class="rank"><span class="dot">3</span> Priority 3</span>
+        <h4>A 2–5 person team with a PR process</h4>
+        <p class="who">An early-stage startup with real users: GitHub, pull requests, sometimes CI. No dedicated QA hire and none planned.</p>
+        <dl>
+          <dt>Pain</dt><dd>Every agent-authored PR needs a human to click through staging. No one does, so production breaks.</dd>
+          <dt>Trigger</dt><dd>A broken release that users noticed first.</dd>
+          <dt>Where</dt><dd>Developer tool marketplaces, tech forums, accelerator cohorts.</dd>
+        </dl>
+        <p class="plan">Founder or tech lead pays · plan <b>Team $99</b></p>
+      </div>
+      <div class="pc">
+        <span class="rank"><span class="dot">4</span> Priority 4 — don't push</span>
+        <h4>Larger agencies</h4>
+        <p class="who">A 3–10 person agency shipping sites at volume for many clients.</p>
+        <dl>
+          <dt>Pain</dt><dd>The same reputational pain as segment 2, at bigger scale.</dd>
+          <dt>Trigger</dt><dd>A failed handoff to a major client.</dd>
+          <dt>Where</dt><dd>Agency communities, industry directories. Sold by hand, not self-serve.</dd>
+        </dl>
+        <p class="plan">Owner pays · plan <b>Team, custom pricing</b></p>
+      </div>
+    </div>
+
+    <h3>Sizing the market</h3>
+    <p class="measure muted">No hard data exists — the numbers below are order-of-magnitude estimates. The constraint is <strong>distribution, not market size</strong>: even the optimistic first-year case is a sliver of a percent of the total market.</p>
+    <div class="two">
+      <div>
+        <table class="data">
+          <thead><tr><th>Market sizing</th><th>Estimate</th></tr></thead>
+          <tbody>
+            <tr><td>TAM — building UI with AI assistance</td><td class="num">5–10M</td></tr>
+            <tr><td>SAM — has a live URL, returns, has been burned before</td><td class="num">200–500K</td></tr>
+            <tr><td>SOM — year 1</td><td class="num">1–6K signups<br>40–200 paying</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <table class="data">
+          <thead><tr><th>Regional freelance/agency market</th><th>Estimate</th></tr></thead>
+          <tbody>
+            <tr><td>TAM — freelancers and agencies</td><td class="num">50–100K</td></tr>
+            <tr><td>SAM — ship sites for clients, pay for tools</td><td class="num">10–20K</td></tr>
+            <tr><td>SOM — year 1, inbound only</td><td class="num">tens of<br>paying customers</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 3. PRICING -->
+  <section>
+    <p class="kicker">Part 3 · Pricing and margin</p>
+    <h2>Pricing policy</h2>
+    <p class="measure">The price anchor isn't our token cost — it's the customer's alternative: an hour of a freelance developer's time ($20–40) or one broken production release. Solo should cost less than an hour of manual checking per month, so the decision to buy takes no thought.</p>
+    <div class="scroll">
+    <table class="data">
+      <thead><tr><th>Plan</th><th>Price</th><th>Cost (real)</th><th>Margin</th></tr></thead>
+      <tbody>
+        <tr><td><b>Free</b></td><td class="num">$0</td><td class="num">$0.03–0.05/mo</td><td>Funnel hook</td></tr>
+        <tr><td><b>Solo</b></td><td class="num">$19/mo</td><td class="num">$4–8/mo</td><td><span class="pill g">58–79%</span></td></tr>
+        <tr><td><b>Team</b></td><td class="num">$99/mo</td><td class="num">usage-based</td><td><span class="pill g">high</span></td></tr>
+        <tr><td><b>Enterprise</b> <span class="muted">(new)</span></td><td class="num">from $500, custom</td><td class="num">≈ 0 (BYOK)</td><td><span class="pill g">~100%</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="muted" style="font-size:14px">Enterprise runs on the customer's own vision-model key (BYOK, already shipped), which zeroes out our marginal cost. With the cheap tier or monthly pools, Solo's margin climbs to <b>85–92%</b>. Estimated LTV of a paying customer is <b>$120–250</b> at 6–10% monthly churn — this only works as a product-led motion (CAC ≤ $40–80); paid ads don't pencil out for a developer tool at this price point.</p>
+
+    <h3>When Free starts costing money</h3>
+    <p class="measure">Fixed base cost (server + domain) runs <b>$40–60/month</b>. A realistic free user costs $0.03–0.05/month. 1,000 free users run <b>$330–500/month</b> — that needs paying customers to cover it. The break-even point is a <strong>Free → Solo conversion of 2.5–3%</strong>; with monthly vision pools or the cheap tier, that drops to ~1%, in line with typical freemium conversion for developer tools.</p>
+    <div class="scroll">
+    <table class="data">
+      <thead><tr><th>Per 1,000 free users</th><th>Paying</th><th>Revenue/mo</th><th>Net</th></tr></thead>
+      <tbody>
+        <tr><td>1% conversion</td><td class="num">10</td><td class="num">$190</td><td><span class="pill r">−$160–360</span></td></tr>
+        <tr><td>2.5–3% conversion</td><td class="num">25–30</td><td class="num">$475–570</td><td><span class="pill a">≈ break-even</span></td></tr>
+        <tr><td>5% conversion</td><td class="num">50</td><td class="num">$950</td><td><span class="pill g">+$400–600</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 4. FUNNEL -->
+  <section>
+    <p class="kicker">Part 4 · Funnel</p>
+    <h2>Moving a customer from scan to subscription</h2>
+    <p class="measure">There's no paid traffic — every stage leans on the product itself. The viral unit is a public report with screenshots at a shareable link: people pass it along, and it brings the next visitor. Each later stage gets built once the one before it starts producing people.</p>
+
+    <div class="funnel">
+      <div class="fstep"><div class="stage">Awareness<small>manual reports</small></div><div class="mech">Find posts in developer communities about AI-broken sites, run their URL, send back a finished report with annotations. Not a pitch — a demonstration.</div><div class="goal">10–20<br>reports/wk</div></div>
+      <div class="fstep"><div class="stage">First touch<small>public scan</small></div><div class="mech">Paste a link → a report in minutes, no signup. The report lives at a shareable URL and gets passed along.</div><div class="goal">≥80%<br>reach the report</div></div>
+      <div class="fstep"><div class="stage">Activation<small>claim flow</small></div><div class="mech">The report offers "keep watching this site": sign up, and the anonymous scan attaches to the new account. Activated = ran a second scan.</div><div class="goal">10–20% signup<br>40% second run</div></div>
+      <div class="fstep"><div class="stage">Retention<small>PR checks · integration</small></div><div class="mech">A check on every pull request, with a before/after comment. Comparing runs shows what newly broke. For AI agents, findings surface directly in the coding tool.</div><div class="goal">25–30%<br>active/wk</div></div>
+      <div class="fstep"><div class="stage">Monetization<small>upgrade</small></div><div class="mech">Hit the Free cap → upgrade to Solo $19. Payment via a standard billing provider.</div><div class="goal">2.5–3%<br>Free → Solo</div></div>
+      <div class="fstep"><div class="stage">Expansion<small>badge</small></div><div class="mech">A "UI verified · 0 drift" badge on the README and site footer — every install advertises the product to its own visitors. A second person on the project → Team.</div><div class="goal">viral coef.<br>0.2–0.3</div></div>
+    </div>
+
+    <div class="call warn">
+      <p class="ct">Condition for opening up traffic</p>
+      <p>An unprotected public scan is an open wallet: 1,000 bot scans a day would burn through hundreds of dollars in vision-model tokens a month, and a 3-slot queue (~60–90 scans/hour) would fall over before the budget did. <b>Abuse protection is mandatory before any traffic push</b> — rate limits by IP, caching a report by URL, a vision-call cap for anonymous scans, and a daily spend circuit breaker. This is already in progress.</p>
+    </div>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 5. MANAGEMENT -->
+  <section>
+    <p class="kicker">Part 5 · Customer management</p>
+    <h2>Subscriptions, retention, warm-up</h2>
+    <div class="two">
+      <div>
+        <h3>No CRM needed yet</h3>
+        <p class="muted">At 40–200 paying customers a year, a CRM is a spreadsheet. Three things cover it:</p>
+        <ul class="muted" style="padding-left:20px;font-size:14.5px">
+          <li><b>A paying-customers sheet</b>: who, where from, payment date, last run. Ten minutes a week.</li>
+          <li><b>Product analytics</b> — funnel events (scan → signup → second run → PR check → payment). Without it, conversion numbers stay guesses.</li>
+          <li><b>A direct channel</b> — a community chat. The first 50 customers message the founder directly: support, interviews, and retention all at once.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Retaining paying customers</h3>
+        <p class="muted">They're paying for peace of mind — the product should show it's on watch:</p>
+        <ul class="muted" style="padding-left:20px;font-size:14.5px">
+          <li><b>A break alert</b>: "the last run found 2 new defects, here are the screenshots."</li>
+          <li><b>A weekly digest</b>: what was caught, what got fixed. An empty digest ("all green") is still value — it's the peace of mind they bought.</li>
+          <li><b>A PR comment</b> — retention on its own: the tool is visible in the daily workflow.</li>
+          <li><b>Churn</b>: on cancellation, ask one question — "what didn't work?" — and offer a pause or a downgrade to Free instead of deleting the account.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Warm-up: no blog needed yet</h3>
+    <p class="measure">SEO takes 6–12 months to pay off — the product's fate will be decided sooner than that. Three things work faster than a blog: <strong>manual reports</strong> (value delivered in two minutes to someone already in pain), <strong>public reports as content</strong> (every shareable link doubles as a small landing page), and <strong>one-off write-ups on public forums</strong> ("we scanned 50 AI-built sites — here's what was broken on 30 of them"). Start a blog after roughly 20 paying customers, once real stories have accumulated from customer conversations.</p>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 6. 90-DAY PLAN -->
+  <section>
+    <p class="kicker">Part 6 · Plan</p>
+    <h2>90 days: protect the wallet, then seed, then build loops</h2>
+    <div class="tl">
+      <div class="row"><div class="wk">Weeks 1–2</div><h4>Protection before traffic</h4><p>Rate limits, URL caching, an anonymous vision-call cap, a spend circuit breaker, plus monthly vision pools on every plan.</p><p class="metric"><b>Metric:</b> 1,000 scans/day don't blow past a $10/day budget.</p></div>
+      <div class="row"><div class="wk">Weeks 3–4</div><h4>First 10 users, by hand</h4><p>Developer communities and forums — run other people's sites, send reports. In parallel, build the claim flow.</p><p class="metric"><b>Metric:</b> ≥10 signups, 5+ customer conversations.</p></div>
+      <div class="row"><div class="wk">Weeks 5–6</div><h4>Activation</h4><p>Fix whatever the first 10 users tripped over (scan stability on logged-in or dynamic pages). Send a "what changed in 3 days" note based on comparing runs.</p><p class="metric"><b>Metric:</b> signup → second run ≥ 30%.</p></div>
+      <div class="row"><div class="wk">Weeks 7–8</div><h4>The PR loop</h4><p>A PR check with a before/after comment; the "finding → agent fixes it" path documented; a 30-second demo recorded.</p><p class="metric"><b>Metric:</b> ≥5 users with the PR check running on a live repository.</p></div>
+      <div class="row"><div class="wk">Weeks 9–10</div><h4>Payments</h4><p>Billing turned on; the code and the strategy's plan names and limits reconciled.</p><p class="metric"><b>Metric:</b> the first 3–5 paying customers make it through the whole funnel.</p></div>
+      <div class="row"><div class="wk">Weeks 11–12</div><h4>The viral loop</h4><p>The "UI verified" badge plus social-share previews; one prepared public write-up ready to post.</p><p class="metric"><b>Metric:</b> ≥10 sites carrying the badge; a traffic spike after the write-up that the queue absorbs.</p></div>
+      <div class="row"><div class="wk">Week 13</div><h4>Review</h4><p>Funnel conversions measured against the hypotheses above. Decide whether to push on acquisition, retention, or the viral loop.</p><p class="metric"><b>Metric:</b> scan→signup and Free→Solo measured on real data.</p></div>
+    </div>
+    <p class="muted" style="font-size:14px">The plan deliberately <strong>excludes</strong>: paid advertising (doesn't clear on CAC), a blog, enterprise sales and custom integrations, and segment 4 — inbound only.</p>
+  </section>
+
+  <hr class="soft">
+
+  <!-- 7. TOP-5 -->
+  <section>
+    <p class="kicker">Summary</p>
+    <h2>Five first actions</h2>
+    <ol class="actions">
+      <li><b>Finish the abuse-protection work.</b> Rate limits, URL caching, an anonymous vision cap, a spend circuit breaker. This gates any traffic push — everything else waits on it. <span class="pill c">in progress</span></li>
+      <li><b>Hand-deliver 30 reports in two weeks</b> in developer communities and social threads — not links to the product, but finished reports on their own sites. Target: 10 signups and 5 conversations.</li>
+      <li><b>Build the claim flow:</b> anonymous scan → account → history. Without it, hand-seeded traffic doesn't convert.</li>
+      <li><b>Wire up funnel analytics</b> (scan, signup, second run, PR check, payment) — otherwise there's nothing to review in 90 days.</li>
+      <li><b>Reconcile pricing and turn on payments</b> by week 9 — not sooner (no one to charge yet) and not later (no reason to keep free users waiting without a way to pay).</li>
+    </ol>
+  </section>
+
+  <footer>
+    This is an illustrative example built to demonstrate the narrative-report component catalog. Sources, figures, and conversion rates are fictional and for demonstration only — not derived from any real product's data.
+  </footer>
+
+</div>
+</body>
+</html>

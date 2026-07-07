@@ -1,0 +1,47 @@
+/* code-kanban — task board: readability + collapsible tech layer + decision flags.
+ *
+ * Card format (see SKILL.md → "Card convention"):
+ *   **NNN. Title**
+ *   **Что делаем:** …  **Что даёт:** …  **Разблокирует:** …  **Важность:** … #action?
+ *   ---
+ *   🔧 tech details · tags
+ *
+ * Flags: #action = founder action needed, #strategy = strategic decision.
+ * Put them on the "Важность" (importance) line — the human part — so the badge
+ * is ALWAYS visible (the tech layer collapses). Always-visible flag = colored
+ * left border + badge.
+ * Install (.obsidian is usually gitignored):
+ *   cp skills/code-kanban/assets/kanban.css <vault>/.obsidian/snippets/board.css
+ *   Obsidian → Settings → Appearance → CSS snippets → refresh → enable.
+ */
+
+/* ---------- 1. Readability ---------- */
+.kanban-plugin__item-markdown { line-height: 1.5; }
+.kanban-plugin__item-markdown p:first-of-type strong:first-child { font-size: 1.05em; line-height: 1.7; }
+.kanban-plugin__item-markdown p:first-of-type strong:not(:first-child) {
+  color: var(--text-faint); font-weight: 600; font-size: 0.8em; letter-spacing: 0.02em;
+}
+.kanban-plugin__item-markdown p:first-of-type { color: var(--text-normal); }
+
+/* ---------- 2. Tech layer (after ---) — collapsed, revealed on hover ---------- */
+.kanban-plugin__item hr { margin: 0.5em 0 0.1em; border: none; border-top: 1px dashed var(--background-modifier-border); opacity: 0.5; }
+.kanban-plugin__item hr ~ * { display: none; }
+.kanban-plugin__item:hover hr ~ * { display: revert; font-size: 0.84em; color: var(--text-muted); }
+
+/* ---------- 3. Decision flags: #action / #strategy ---------- */
+.kanban-plugin__item:has(a[href$="action"]) { border-left: 4px solid #e0863a; }
+.kanban-plugin__item:has(a[href$="strategy"]) { border-left: 4px solid #8b6cc9; }
+.kanban-plugin__item a[href$="action"],
+.kanban-plugin__item a[href$="strategy"] {
+  display: inline-block !important; white-space: nowrap !important; vertical-align: middle;
+  font-size: 0 !important; line-height: 1.7; border: none !important; border-radius: 5px;
+  padding: 1px 8px; margin: 1px 2px;
+}
+.kanban-plugin__item a[href$="action"] { background: #e0863a !important; }
+.kanban-plugin__item a[href$="strategy"] { background: #8b6cc9 !important; }
+.kanban-plugin__item a[href$="action"]::before { content: "⚡ ДЕЙСТВИЕ"; }
+.kanban-plugin__item a[href$="strategy"]::before { content: "🎯 СТРАТЕГИЯ"; }
+.kanban-plugin__item a[href$="action"]::before,
+.kanban-plugin__item a[href$="strategy"]::before {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.03em; color: #fff; white-space: nowrap;
+}

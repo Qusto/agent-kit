@@ -15,6 +15,8 @@ Drop a folder into `~/.claude/skills/` and the skill activates itself by context
 |---|---|
 | [`plain-answer`](skills/plain-answer/) | Makes the model answer like a plain, direct person — cuts the verbose "LLM slop", the restated question, the filler conclusions. |
 | [`prompt-caching`](skills/prompt-caching/) | Playbook for maximizing prompt cache hit rate across Anthropic / OpenAI / Google / vLLM. Cut input token cost 5–50× by structuring the prompt right. |
+| [`code-kanban`](skills/code-kanban/) | A Kanban workflow for code work in Obsidian — column set, two-layer cards, stable IDs, git-driven card moves, plus the CSS snippet. |
+| [`narrative-report`](skills/narrative-report/) | Generate a warm, editorial single-file HTML report — sections, tables, timelines. Inspired by Anthropic's report aesthetic (not affiliated). |
 
 ## Utilities
 
@@ -29,6 +31,10 @@ skill loads by its description when the context matches.
 
 **Utilities:** each has its own `README.md` with setup (usually copy a script and point
 `~/.claude/settings.json` at it).
+
+## Related resources
+
+External repos and tools worth using (we link, not vendor) — see [RESOURCES.md](RESOURCES.md).
 
 ## Contributing / наполнение
 
